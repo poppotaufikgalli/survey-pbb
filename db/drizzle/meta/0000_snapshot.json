@@ -1,0 +1,957 @@
+{
+  "id": "00000000-0000-0000-0000-000000000000",
+  "prevId": "",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.persil_bpn": {
+      "name": "persil_bpn",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "nib_bpn": {
+          "name": "nib_bpn",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kode_wilayah": {
+          "name": "kode_wilayah",
+          "type": "varchar(16)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kode_kelurahan": {
+          "name": "kode_kelurahan",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode_rw": {
+          "name": "kode_rw",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kode_rt": {
+          "name": "kode_rt",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "luas_bpn_m2": {
+          "name": "luas_bpn_m2",
+          "type": "numeric(12, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status_pendataan": {
+          "name": "status_pendataan",
+          "type": "varchar(25)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'belum_terdata'"
+        },
+        "jumlah_pengajuan": {
+          "name": "jumlah_pengajuan",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "nop_utama": {
+          "name": "nop_utama",
+          "type": "char(18)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geom": {
+          "name": "geom",
+          "type": "geometry(MultiPolygon,4326)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "geom_3857": {
+          "name": "geom_3857",
+          "type": "geometry(MultiPolygon,3857)",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "as": "st_transform(geom, 3857)",
+            "type": "stored"
+          }
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "tipe_hak_bpn": {
+          "name": "tipe_hak_bpn",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nomor_hak_bpn": {
+          "name": "nomor_hak_bpn",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "objectid_shp": {
+          "name": "objectid_shp",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kode_kecamatan": {
+          "name": "kode_kecamatan",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "idx_persil_bpn_geom": {
+          "name": "idx_persil_bpn_geom",
+          "columns": [
+            {
+              "expression": "geom",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "gist_geometry_ops_2d",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gist",
+          "with": {}
+        },
+        "idx_persil_bpn_nib": {
+          "name": "idx_persil_bpn_nib",
+          "columns": [
+            {
+              "expression": "nib_bpn",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_persil_geom_3857_gist": {
+          "name": "idx_persil_geom_3857_gist",
+          "columns": [
+            {
+              "expression": "geom_3857",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "gist_geometry_ops_2d",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gist",
+          "with": {}
+        },
+        "idx_persil_geom_4326_gist": {
+          "name": "idx_persil_geom_4326_gist",
+          "columns": [
+            {
+              "expression": "geom",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "gist_geometry_ops_2d",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gist",
+          "with": {}
+        },
+        "idx_persil_nib": {
+          "name": "idx_persil_nib",
+          "columns": [
+            {
+              "expression": "nib_bpn",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "where": "(nib_bpn IS NOT NULL)",
+          "with": {}
+        },
+        "idx_persil_nop_utama": {
+          "name": "idx_persil_nop_utama",
+          "columns": [
+            {
+              "expression": "nop_utama",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "bpchar_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "where": "(nop_utama IS NOT NULL)",
+          "with": {}
+        },
+        "idx_persil_wilayah_status": {
+          "name": "idx_persil_wilayah_status",
+          "columns": [
+            {
+              "expression": "kode_kelurahan",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            },
+            {
+              "expression": "kode_rw",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            },
+            {
+              "expression": "kode_rt",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            },
+            {
+              "expression": "status_pendataan",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "persil_bpn_kode_wilayah_fkey": {
+          "name": "persil_bpn_kode_wilayah_fkey",
+          "tableFrom": "persil_bpn",
+          "tableTo": "wilayah_administrasi",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "kode_wilayah"
+          ],
+          "columnsTo": [
+            "kode_wilayah"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "persil_bpn_status_pendataan_check": {
+          "name": "persil_bpn_status_pendataan_check",
+          "value": "(status_pendataan)::text = ANY ((ARRAY['belum_terdata'::character varying, 'menunggu_verifikasi_rt'::character varying, 'menunggu_verifikasi_admin'::character varying, 'perlu_revisi'::character varying, 'konflik_ganda'::character varying, 'terverifikasi'::character varying])::text[])"
+        }
+      },
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.wilayah_administrasi": {
+      "name": "wilayah_administrasi",
+      "schema": "",
+      "columns": {
+        "kode_wilayah": {
+          "name": "kode_wilayah",
+          "type": "varchar(16)",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "kode_kecamatan": {
+          "name": "kode_kecamatan",
+          "type": "varchar(7)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode_kelurahan": {
+          "name": "kode_kelurahan",
+          "type": "varchar(10)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "kode_rw": {
+          "name": "kode_rw",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kode_rt": {
+          "name": "kode_rt",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nama_kecamatan": {
+          "name": "nama_kecamatan",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama_kelurahan": {
+          "name": "nama_kelurahan",
+          "type": "varchar(100)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "bbox_geom": {
+          "name": "bbox_geom",
+          "type": "geometry(Polygon,4326)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "geom": {
+          "name": "geom",
+          "type": "geometry(MultiPolygon,4326)",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "idx_wilayah_bbox_gist": {
+          "name": "idx_wilayah_bbox_gist",
+          "columns": [
+            {
+              "expression": "bbox_geom",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "gist_geometry_ops_2d",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gist",
+          "with": {}
+        },
+        "idx_wilayah_geom_gist": {
+          "name": "idx_wilayah_geom_gist",
+          "columns": [
+            {
+              "expression": "geom",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "gist_geometry_ops_2d",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gist",
+          "with": {}
+        },
+        "idx_wilayah_kel_rw_rt": {
+          "name": "idx_wilayah_kel_rw_rt",
+          "columns": [
+            {
+              "expression": "kode_kelurahan",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            },
+            {
+              "expression": "kode_rw",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            },
+            {
+              "expression": "kode_rt",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.pengajuan_data_pbb": {
+      "name": "pengajuan_data_pbb",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "persil_id": {
+          "name": "persil_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "submitted_by_user_id": {
+          "name": "submitted_by_user_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "sumber_pengisi": {
+          "name": "sumber_pengisi",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nop_input": {
+          "name": "nop_input",
+          "type": "char(18)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama_pemilik": {
+          "name": "nama_pemilik",
+          "type": "varchar(150)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nomor_shm": {
+          "name": "nomor_shm",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nomor_nib": {
+          "name": "nomor_nib",
+          "type": "varchar(32)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nomor_telp": {
+          "name": "nomor_telp",
+          "type": "varchar(25)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nik_encrypted": {
+          "name": "nik_encrypted",
+          "type": "bytea",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nik_hash": {
+          "name": "nik_hash",
+          "type": "char(64)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nik_masked": {
+          "name": "nik_masked",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "lokasi_pengisi": {
+          "name": "lokasi_pengisi",
+          "type": "geometry(Point,4326)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "jarak_ke_persil_m": {
+          "name": "jarak_ke_persil_m",
+          "type": "numeric(10, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "status_verifikasi": {
+          "name": "status_verifikasi",
+          "type": "varchar(25)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'menunggu_rt'"
+        },
+        "catatan_verifikator": {
+          "name": "catatan_verifikator",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verified_by_rt_id": {
+          "name": "verified_by_rt_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verified_rt_at": {
+          "name": "verified_rt_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verified_by_admin_id": {
+          "name": "verified_by_admin_id",
+          "type": "bigint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "verified_admin_at": {
+          "name": "verified_admin_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "kode_rw": {
+          "name": "kode_rw",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kode_rt": {
+          "name": "kode_rt",
+          "type": "varchar(3)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "foto_bukti_path": {
+          "name": "foto_bukti_path",
+          "type": "varchar(255)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "kode_wilayah": {
+          "name": "kode_wilayah",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nama_kecamatan": {
+          "name": "nama_kecamatan",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nama_kelurahan": {
+          "name": "nama_kelurahan",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nama_pemilik_objek_pajak": {
+          "name": "nama_pemilik_objek_pajak",
+          "type": "varchar(150)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "alamat": {
+          "name": "alamat",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "nomor_wa": {
+          "name": "nomor_wa",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "lokasi_objek": {
+          "name": "lokasi_objek",
+          "type": "geometry(Point,4326)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "device_info": {
+          "name": "device_info",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "idx_pengajuan_kode_wilayah_rw_rt": {
+          "name": "idx_pengajuan_kode_wilayah_rw_rt",
+          "columns": [
+            {
+              "expression": "kode_wilayah",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            },
+            {
+              "expression": "kode_rw",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            },
+            {
+              "expression": "kode_rt",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "text_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_pengajuan_lokasi_objek": {
+          "name": "idx_pengajuan_lokasi_objek",
+          "columns": [
+            {
+              "expression": "lokasi_objek",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "gist_geometry_ops_2d",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "gist",
+          "with": {}
+        },
+        "idx_pengajuan_nik_hash": {
+          "name": "idx_pengajuan_nik_hash",
+          "columns": [
+            {
+              "expression": "nik_hash",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "bpchar_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_pengajuan_nop": {
+          "name": "idx_pengajuan_nop",
+          "columns": [
+            {
+              "expression": "nop_input",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "bpchar_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_pengajuan_persil": {
+          "name": "idx_pengajuan_persil",
+          "columns": [
+            {
+              "expression": "persil_id",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int8_ops",
+              "isExpression": false
+            },
+            {
+              "expression": "status_verifikasi",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int8_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "idx_pengajuan_user": {
+          "name": "idx_pengajuan_user",
+          "columns": [
+            {
+              "expression": "submitted_by_user_id",
+              "asc": true,
+              "nulls": "last",
+              "opclass": "int8_ops",
+              "isExpression": false
+            },
+            {
+              "expression": "created_at",
+              "asc": false,
+              "nulls": "first",
+              "opclass": "int8_ops",
+              "isExpression": false
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pengajuan_data_pbb_persil_id_fkey": {
+          "name": "pengajuan_data_pbb_persil_id_fkey",
+          "tableFrom": "pengajuan_data_pbb",
+          "tableTo": "persil_bpn",
+          "schemaTo": "public",
+          "columnsFrom": [
+            "persil_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "checkConstraints": {
+        "pengajuan_data_pbb_sumber_pengisi_check": {
+          "name": "pengajuan_data_pbb_sumber_pengisi_check",
+          "value": "(sumber_pengisi)::text = ANY ((ARRAY['pemilik_rumah'::character varying, 'rt'::character varying, 'petugas_lapangan'::character varying])::text[])"
+        },
+        "pengajuan_data_pbb_nop_input_check": {
+          "name": "pengajuan_data_pbb_nop_input_check",
+          "value": "nop_input ~ '^[0-9]{18}$'::text"
+        },
+        "pengajuan_data_pbb_status_verifikasi_check": {
+          "name": "pengajuan_data_pbb_status_verifikasi_check",
+          "value": "(status_verifikasi)::text = ANY ((ARRAY['draft'::character varying, 'menunggu_rt'::character varying, 'ditolak_rt'::character varying, 'disetujui_rt'::character varying, 'ditolak_admin'::character varying, 'terverifikasi_final'::character varying])::text[])"
+        }
+      },
+      "policies": {},
+      "isRLSEnabled": false
+    },
+    "public.admin_users": {
+      "name": "admin_users",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "bigserial",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "username": {
+          "name": "username",
+          "type": "varchar(60)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "password_hash": {
+          "name": "password_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "nama_lengkap": {
+          "name": "nama_lengkap",
+          "type": "varchar(120)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "role": {
+          "name": "role",
+          "type": "varchar(30)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'admin'"
+        },
+        "kode_wilayah": {
+          "name": "kode_wilayah",
+          "type": "varchar(20)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "aktif": {
+          "name": "aktif",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {},
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "admin_users_username_key": {
+          "columns": [
+            "username"
+          ],
+          "nullsNotDistinct": false,
+          "name": "admin_users_username_key"
+        }
+      },
+      "checkConstraints": {},
+      "policies": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {},
+  "schemas": {},
+  "sequences": {
+    "public.stg_batas_kelurahan_id_seq": {
+      "name": "stg_batas_kelurahan_id_seq",
+      "schema": "public",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "2147483647",
+      "increment": "1",
+      "cycle": false,
+      "cache": "1"
+    },
+    "public.stg_batas_rtrw_objectid_seq": {
+      "name": "stg_batas_rtrw_objectid_seq",
+      "schema": "public",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "2147483647",
+      "increment": "1",
+      "cycle": false,
+      "cache": "1"
+    },
+    "public.user_wilayah_scopes_id_seq": {
+      "name": "user_wilayah_scopes_id_seq",
+      "schema": "public",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "9223372036854775807",
+      "increment": "1",
+      "cycle": false,
+      "cache": "1"
+    },
+    "public.lampiran_dokumen_id_seq": {
+      "name": "lampiran_dokumen_id_seq",
+      "schema": "public",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "9223372036854775807",
+      "increment": "1",
+      "cycle": false,
+      "cache": "1"
+    },
+    "public.relasi_persil_nop_id_seq": {
+      "name": "relasi_persil_nop_id_seq",
+      "schema": "public",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "9223372036854775807",
+      "increment": "1",
+      "cycle": false,
+      "cache": "1"
+    },
+    "public.riwayat_verifikasi_id_seq": {
+      "name": "riwayat_verifikasi_id_seq",
+      "schema": "public",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "9223372036854775807",
+      "increment": "1",
+      "cycle": false,
+      "cache": "1"
+    },
+    "public.stg_persil_shp_id_seq": {
+      "name": "stg_persil_shp_id_seq",
+      "schema": "public",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "2147483647",
+      "increment": "1",
+      "cycle": false,
+      "cache": "1"
+    },
+    "public.stg_bukit_cermin_id_seq": {
+      "name": "stg_bukit_cermin_id_seq",
+      "schema": "public",
+      "startWith": "1",
+      "minValue": "1",
+      "maxValue": "2147483647",
+      "increment": "1",
+      "cycle": false,
+      "cache": "1"
+    }
+  },
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "schemas": {},
+    "tables": {},
+    "columns": {}
+  },
+  "internal": {
+    "tables": {}
+  }
+}
