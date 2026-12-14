@@ -245,7 +245,7 @@ export default function PbbMapClient() {
     if (!map) return;
 
     const applyFilter = () => {
-      const filters: maplibregl.FilterSpecification[] = ['all'];
+      const filters: maplibregl.FilterSpecification[] = [];
 
       if (selectedWilayah) {
         filters.push(['==', ['get', 'kode_wilayah'], selectedWilayah]);
@@ -255,15 +255,14 @@ export default function PbbMapClient() {
         filters.push(['==', ['get', 'kode_rt'], rtPadded]);
       }
 
-      const finalFilter: maplibregl.FilterSpecification | null =
-        filters.length > 1 ? filters : null;
+      // const finalFilter: maplibregl.FilterSpecification = filters.length > 1 ? filters : ['all'];
 
-      if (map.getLayer('persil-fill')) {
-        map.setFilter('persil-fill', finalFilter);
-      }
-      if (map.getLayer('persil-outline')) {
-        map.setFilter('persil-outline', finalFilter);
-      }
+      // if (map.getLayer('persil-fill')) {
+      //   map.setFilter('persil-fill', finalFilter);
+      // }
+      // if (map.getLayer('persil-outline')) {
+      //   map.setFilter('persil-outline', finalFilter);
+      // }
 
       const found = wilayahList.find((w) => w.kode_wilayah === selectedWilayah);
       if (found?.bbox) {
