@@ -163,6 +163,12 @@ export default function PbbPendataanClient() {
             }));
           } else {
             setMatchedPersilId(null);
+            setForm((prev) => ({
+              ...prev,
+              nomor_nib: '',
+              rw: '',
+              rt: '',
+            }));
           }
         }
       } catch (err) {
@@ -501,19 +507,17 @@ export default function PbbPendataanClient() {
                   className="flex items-center gap-2.5 text-left group"
                 >
                   <span
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
-                      step === 1
-                        ? 'bg-emerald-600 text-white shadow'
-                        : 'bg-emerald-100 text-emerald-700'
-                    }`}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${step === 1
+                      ? 'bg-emerald-600 text-white shadow'
+                      : 'bg-emerald-100 text-emerald-700'
+                      }`}
                   >
                     {step > 1 ? <i className="fa-solid fa-check" /> : '1'}
                   </span>
                   <div>
                     <span
-                      className={`block text-xs sm:text-sm font-bold ${
-                        step === 1 ? 'text-emerald-700' : 'text-slate-700'
-                      }`}
+                      className={`block text-xs sm:text-sm font-bold ${step === 1 ? 'text-emerald-700' : 'text-slate-700'
+                        }`}
                     >
                       Peta &amp; Cek Bidang
                     </span>
@@ -525,9 +529,8 @@ export default function PbbPendataanClient() {
 
                 <div className="flex-1 h-0.5 bg-slate-200 mx-2">
                   <div
-                    className={`h-full bg-emerald-500 transition-all ${
-                      step === 2 ? 'w-full' : 'w-0'
-                    }`}
+                    className={`h-full bg-emerald-500 transition-all ${step === 2 ? 'w-full' : 'w-0'
+                      }`}
                   />
                 </div>
 
@@ -538,19 +541,17 @@ export default function PbbPendataanClient() {
                   className="flex items-center gap-2.5 text-left disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span
-                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${
-                      step === 2
-                        ? 'bg-emerald-600 text-white shadow'
-                        : 'bg-slate-200 text-slate-600'
-                    }`}
+                    className={`flex h-8 w-8 items-center justify-center rounded-full text-xs font-bold transition ${step === 2
+                      ? 'bg-emerald-600 text-white shadow'
+                      : 'bg-slate-200 text-slate-600'
+                      }`}
                   >
                     2
                   </span>
                   <div>
                     <span
-                      className={`block text-xs sm:text-sm font-bold ${
-                        step === 2 ? 'text-emerald-700' : 'text-slate-700'
-                      }`}
+                      className={`block text-xs sm:text-sm font-bold ${step === 2 ? 'text-emerald-700' : 'text-slate-700'
+                        }`}
                     >
                       Form Pengisian Data
                     </span>
@@ -607,7 +608,7 @@ export default function PbbPendataanClient() {
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-bold text-slate-900 flex items-center gap-2">
                       <i className="fa-solid fa-map-pin text-emerald-600" />
-                      Lokasi Objek Pajak (Leaflet)
+                      Lokasi Objek Pajak
                     </h2>
                     <button
                       type="button"
@@ -777,17 +778,18 @@ export default function PbbPendataanClient() {
 
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Nomor NIB (Otomatis dari Peta / Manual)
+                      Nomor NIB (Otomatis dari Peta / Manual) <span className="text-red-500">*</span>
                     </label>
                     <div className="flex gap-2">
                       <input
                         type="text"
+                        required
                         value={form.nomor_nib}
                         onChange={(e) => setForm({ ...form, nomor_nib: e.target.value })}
                         placeholder="Terisi otomatis dari NIB BPN pada peta"
                         className="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-200"
                       />
-                      {process.env.NEXT_PUBLIC_NIB_REVEAL === 'true' && process.env.NEXT_PUBLIC_BIDANG_REVEAL === 'true' && (
+                      {false && (
                         <button
                           type="button"
                           onClick={() =>

@@ -58,8 +58,9 @@ export default function LeafletMapPicker({
 
   const [mapReady, setMapReady] = useState(false);
   const [baseLayer, setBaseLayer] = useState<BaseLayerType>(
-    hasGoogleKey ? 'google_streets' : 'osm'
+    hasGoogleKey ? 'google_hybrid' : 'osm'
   );
+  const selectedLayerRef = useRef<LType.Path | null>(null);
 
   // Inisialisasi peta Leaflet hanya di browser
   useEffect(() => {
@@ -175,7 +176,7 @@ export default function LeafletMapPicker({
         markerRef.current.setLatLng([lat, lng]);
       }
 
-      map.setView([lat, lng], Math.max(map.getZoom(), 18), { animate: true });
+      map.setView([lat, lng], Math.max(map.getZoom(), 19), { animate: true });
     } else if (markerRef.current) {
       markerRef.current.remove();
       markerRef.current = null;
@@ -217,6 +218,7 @@ export default function LeafletMapPicker({
     if (geoLayerRef.current) {
       geoLayerRef.current.remove();
       geoLayerRef.current = null;
+      selectedLayerRef.current = null;
     }
 
     if (
@@ -231,16 +233,33 @@ export default function LeafletMapPicker({
           const filled =
             props && (props.jumlah_pengajuan > 0 || props.status_pendataan !== 'belum_terdata');
           return {
-            color: filled ? '#16a34a' : '#0284c7',
+            color: filled ? '#16a34a' : '#c77802ff',
             weight: 1.5,
-            fillColor: filled ? '#22c55e' : '#38bdf8',
+            fillColor: filled ? '#22c55e' : '#f87538ff',
             fillOpacity: filled ? 0.32 : 0.14,
           };
         },
         onEachFeature: (feature, featureLayer) => {
           const props = feature.properties as PersilGeoProps;
+
           featureLayer.on('click', (ev: LType.LeafletMouseEvent) => {
             L.DomEvent.stopPropagation(ev);
+
+            if (selectedLayerRef.current) {
+              layer.resetStyle(selectedLayerRef.current);
+            }
+
+            const targetLayer = ev.target as LType.Path;
+            targetLayer.setStyle({
+              color: '#c70f02ff',      // Highlight border (e.g., blue)
+              weight: 3,
+              fillColor: '#a35516ff',  // Highlight fill
+              fillOpacity: 0.55,
+            });
+            targetLayer.bringToFront(); // Ensures the thicker border isn't clipped by neighboring parcels
+
+            // 3. Save reference & trigger your callback
+            selectedLayerRef.current = targetLayer;
             onSelectRef.current(ev.latlng.lat, ev.latlng.lng, props);
           });
           featureLayer.bindTooltip(
@@ -254,14 +273,35 @@ export default function LeafletMapPicker({
 
       geoLayerRef.current = layer;
 
-      if (lat === null || lng === null) {
-        const bounds = layer.getBounds();
-        if (bounds.isValid()) {
-          map.fitBounds(bounds, { padding: [20, 20], maxZoom: 18 });
+      // Optional: Deselect when clicking empty map space
+      const handleMapClick = () => {
+        if (selectedLayerRef.current && geoLayerRef.current) {
+          geoLayerRef.current.resetStyle(selectedLayerRef.current);
+          selectedLayerRef.current = null;
         }
+      };
+      map.on('click', handleMapClick);
+
+      return () => {
+        map.off('click', handleMapClick);
+      };
+    }
+  }, [geojson, mapReady, mapRevealBidang, nibReveal]);
+
+  // 2. Handle initial auto-zoom separately so clicking a parcel doesn't rebuild the layer
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = geoLayerRef.current;
+    if (!mapReady || !map || !layer) return;
+
+    if (lat === null || lng === null) {
+      const bounds = layer.getBounds();
+      if (bounds.isValid()) {
+        map.fitBounds(bounds, { padding: [20, 20], maxZoom: 18 });
       }
     }
   }, [geojson, lat, lng, mapReady]);
+
 
   return (
     <div className="relative w-full">
@@ -286,6 +326,16 @@ export default function LeafletMapPicker({
           <>
             <button
               type="button"
+              onClick={() => setBaseLayer('google_hybrid')}
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${baseLayer === 'google_hybrid'
+                ? 'bg-emerald-600 text-white'
+                : 'text-slate-700 hover:bg-slate-100'
+                }`}
+            >
+              Google Satelit
+            </button>
+            <button
+              type="button"
               onClick={() => setBaseLayer('google_streets')}
               className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${baseLayer === 'google_streets'
                 ? 'bg-emerald-600 text-white'
@@ -293,16 +343,6 @@ export default function LeafletMapPicker({
                 }`}
             >
               Google Map
-            </button>
-            <button
-              type="button"
-              onClick={() => setBaseLayer('google_hybrid')}
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${baseLayer === 'google_hybrid'
-                ? 'bg-emerald-600 text-white'
-                : 'text-slate-700 hover:bg-slate-100'
-                }`}
-            >
-              Satelit
             </button>
           </>
         )}

@@ -94,16 +94,16 @@ export async function GET(req: NextRequest) {
       matchedPersil = byLoc || null;
     }
 
-    if (!matchedPersil && nib) {
-      const [byNib] = await db
-        .select(persilSelect)
-        .from(persilBpn)
-        .where(
-          sql`${persilBpn.kodeWilayah} = ${kodeWilayah} AND LOWER(TRIM(${persilBpn.nibBpn})) = LOWER(TRIM(${nib}))`
-        )
-        .limit(1);
-      matchedPersil = byNib || null;
-    }
+    // if (!matchedPersil && nib) {
+    //   const [byNib] = await db
+    //     .select(persilSelect)
+    //     .from(persilBpn)
+    //     .where(
+    //       sql`${persilBpn.kodeWilayah} = ${kodeWilayah} AND LOWER(TRIM(${persilBpn.nibBpn})) = LOWER(TRIM(${nib}))`
+    //     )
+    //     .limit(1);
+    //   matchedPersil = byNib || null;
+    // }
 
     const checkConditions: SQL[] = [];
     if (matchedPersil) {
@@ -123,18 +123,18 @@ export async function GET(req: NextRequest) {
     const existingSubmissions =
       checkConditions.length > 0
         ? await db
-            .select({
-              id: pengajuanDataPbb.id,
-              nop_input: sql<string>`TRIM(${pengajuanDataPbb.nopInput})`,
-              nama_pemilik: pengajuanDataPbb.namaPemilik,
-              nomor_nib: pengajuanDataPbb.nomorNib,
-              status_verifikasi: pengajuanDataPbb.statusVerifikasi,
-              created_at: pengajuanDataPbb.createdAt,
-            })
-            .from(pengajuanDataPbb)
-            .where(or(...checkConditions))
-            .orderBy(desc(pengajuanDataPbb.createdAt))
-            .limit(5)
+          .select({
+            id: pengajuanDataPbb.id,
+            nop_input: sql<string>`TRIM(${pengajuanDataPbb.nopInput})`,
+            nama_pemilik: pengajuanDataPbb.namaPemilik,
+            nomor_nib: pengajuanDataPbb.nomorNib,
+            status_verifikasi: pengajuanDataPbb.statusVerifikasi,
+            created_at: pengajuanDataPbb.createdAt,
+          })
+          .from(pengajuanDataPbb)
+          .where(or(...checkConditions))
+          .orderBy(desc(pengajuanDataPbb.createdAt))
+          .limit(5)
         : [];
 
     const alreadyFilled =
