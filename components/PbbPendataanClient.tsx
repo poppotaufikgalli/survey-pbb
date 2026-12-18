@@ -51,8 +51,9 @@ export default function PbbPendataanClient() {
   const [kodeWilayah, setKodeWilayah] = useState('010004');
   const [rtrwList, setRtrwList] = useState<RtRwItem[]>([]);
 
-  // GeoJSON persil untuk Leaflet
-  const [geojson, setGeojson] = useState<GeoJSON.FeatureCollection | null>(null);
+  // RW/RT terpilih untuk filter tile service Martin
+  const [selectedTileRw, setSelectedTileRw] = useState<string | undefined>(undefined);
+  const [selectedTileRt, setSelectedTileRt] = useState<string | undefined>(undefined);
 
   // GPS & Lokasi Objek
   const [gpsStatus, setGpsStatus] = useState<'idle' | 'loading' | 'active' | 'error'>('idle');
@@ -117,20 +118,10 @@ export default function PbbPendataanClient() {
     return Array.from(map.entries());
   }, [rtrwList]);
 
-  // Muat poligon persil GeoJSON untuk RW/RT terpilih (atau seluruh wilayah terpilih)
-  const loadPersilGeojson = useCallback(async (rw?: string, rt?: string) => {
-    try {
-      const params = new URLSearchParams({ mode: 'geojson' });
-      if (rw) params.set('rw', rw);
-      if (rt) params.set('rt', rt);
-      const res = await fetch(`/api/persil/lookup?${params.toString()}`);
-      if (res.ok) {
-        const fc = await res.json();
-        setGeojson(fc);
-      }
-    } catch (err) {
-      console.error('Gagal memuat GeoJSON persil:', err);
-    }
+  // Set filter RW/RT untuk layer vector tile Martin
+  const applyTileFilter = useCallback((rw?: string, rt?: string) => {
+    setSelectedTileRw(rw);
+    setSelectedTileRt(rt);
   }, []);
 
   // Pengecekan bidang sebelum pengisian (berdasarkan lokasi dan/atau NIB)
@@ -149,7 +140,6 @@ export default function PbbPendataanClient() {
 
         if (nib) params.set('nib', nib);
 
-
         const res = await fetch(`/api/persil/lookup?${params.toString()}`);
         if (res.ok) {
           const data: LookupResult = await res.json();
@@ -160,8 +150,8 @@ export default function PbbPendataanClient() {
             setForm((prev) => ({
               ...prev,
               nomor_nib: data.found_persil ? nib_bpn : '',
-              rw: prev.rw || data.persil?.kode_rw || '',
-              rt: prev.rt || data.persil?.kode_rt || '',
+              rw: data.persil?.kode_rw || prev.rw || '',
+              rt: data.persil?.kode_rt || prev.rt || '',
             }));
           } else {
             setMatchedPersilId(null);
@@ -235,7 +225,7 @@ export default function PbbPendataanClient() {
     }));
     setStep(1);
     setMode('form');
-    loadPersilGeojson(rw, rt);
+    applyTileFilter(rw, rt);
     requestGps(true);
   };
 
@@ -384,7 +374,7 @@ export default function PbbPendataanClient() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 px-3 py-1.5 text-xs font-medium text-slate-100 transition"
               >
                 <i className="fa-solid fa-arrow-left" />
-                Menu Wilayah
+                <span className='hidden sm:block'>Menu Wilayah</span>
               </button>
             )}
             <Link
@@ -392,7 +382,7 @@ export default function PbbPendataanClient() {
               className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white transition"
             >
               <i className="fa-solid fa-user-shield" />
-              Admin
+              <span className='hidden sm:block'>Admin</span>
             </Link>
           </div>
         </div>
@@ -404,19 +394,17 @@ export default function PbbPendataanClient() {
           <div className="space-y-6">
             {submitFeedback && (
               <div
-                className={`rounded-2xl border p-4 text-xs sm:text-sm font-medium flex items-start justify-between gap-3 ${
-                  submitFeedback.type === 'success'
-                    ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                    : 'bg-red-50 border-red-500 text-red-800'
-                }`}
+                className={`rounded-2xl border p-4 text-xs sm:text-sm font-medium flex items-start justify-between gap-3 ${submitFeedback.type === 'success'
+                  ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                  : 'bg-red-50 border-red-500 text-red-800'
+                  }`}
               >
                 <div className="flex items-start gap-2.5">
                   <i
-                    className={`fa-solid ${
-                      submitFeedback.type === 'success'
-                        ? 'fa-circle-check text-emerald-600'
-                        : 'fa-circle-xmark text-red-600'
-                    } text-base mt-0.5`}
+                    className={`fa-solid ${submitFeedback.type === 'success'
+                      ? 'fa-circle-check text-emerald-600'
+                      : 'fa-circle-xmark text-red-600'
+                      } text-base mt-0.5`}
                   />
                   <span>{submitFeedback.text}</span>
                 </div>
@@ -675,45 +663,11 @@ export default function PbbPendataanClient() {
                     gpsLat={gpsCoords?.lat ?? null}
                     gpsLng={gpsCoords?.lng ?? null}
                     bbox={wilayah?.bbox ?? null}
-                    geojson={geojson}
+                    selectedRw={selectedTileRw}
+                    selectedRt={selectedTileRt}
                     heightClass="h-80 sm:h-96"
                     onSelectLocation={handleSelectMapLocation}
                   />
-                  <div className="grid grid-cols-2 gap-2 text-xs bg-slate-50 rounded-xl p-2.5 border border-slate-200">
-                    <div>
-                      <span className="text-slate-500 block">Latitude Objek</span>
-                      <span className="font-mono font-semibold text-slate-800">
-                        {objekCoords ? objekCoords.lat : '-'}
-                      </span>
-                    </div>
-                    <div>
-                      <span className="text-slate-500 block">Longitude Objek</span>
-                      <span className="font-mono font-semibold text-slate-800">
-                        {objekCoords ? objekCoords.lng : '-'}
-                      </span>
-                    </div>
-                  </div>
-                  <p className="text-[11px] text-slate-500">
-                    <i className="fa-solid fa-circle-info mr-1 text-sky-600" />
-                    Ketuk peta, {process.env.NEXT_PUBLIC_BIDANG_REVEAL === "true" ? "klik poligon bidang" : ""} atau geser pin hijau untuk menyesuaikan titik lokasi objek pajak.
-                  </p>
-                </div>
-
-                {/* Hasil Pengecekan Bidang Sebelum Pengisian */}
-                <div className="rounded-2xl bg-white p-4 sm:p-5 shadow-sm border border-slate-200 space-y-2">
-                  <div className="flex items-center justify-between">
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-slate-600 flex items-center gap-1.5">
-                      <i className="fa-solid fa-magnifying-glass-location text-sky-600" />
-                      Status Pengecekan Bidang
-                    </h3>
-                    {checkingLookup && (
-                      <span className="text-xs text-slate-500">
-                        <i className="fa-solid fa-spinner fa-spin mr-1" />
-                        Mengecek...
-                      </span>
-                    )}
-                  </div>
-
                   {!lookupResult ? (
                     <p className="text-xs text-slate-500">
                       Menunggu lokasi GPS atau nomor NIB untuk memeriksa apakah bidang sudah terisi.
@@ -727,8 +681,7 @@ export default function PbbPendataanClient() {
                       {lookupResult.persil && (
                         <p>
                           Persil #{lookupResult.persil.persil_id} · NIB:{' '}
-                          <strong>{lookupResult.persil.nib_bpn || '-'}</strong> · Status:{' '}
-                          <strong>{lookupResult.persil.status_pendataan}</strong>
+                          <strong>{lookupResult.persil.nib_bpn || '-'}</strong>
                         </p>
                       )}
                       {lookupResult.existing_submissions.map((sub) => (
@@ -739,9 +692,6 @@ export default function PbbPendataanClient() {
                           <div>
                             NOP: <span className="font-mono font-semibold">{sub.nop_input}</span>
                           </div>
-                          <div>
-                            Wajib Pajak: <strong>{sub.nama_pemilik}</strong> ({sub.status_verifikasi})
-                          </div>
                         </div>
                       ))}
                     </div>
@@ -751,23 +701,48 @@ export default function PbbPendataanClient() {
                         <i className="fa-solid fa-circle-check text-emerald-600" />
                         Bidang Belum Terdata — Siap Diisi
                       </p>
-                      {lookupResult.persil ? (
-                        <p>
-                          {process.env.NEXT_PUBLIC_BIDANG_REVEAL === "true" && process.env.NEXT_PUBLIC_NIB_REVEAL === "true" && (
-                            <span>
-                              Terdeteksi Persil #{lookupResult.persil.persil_id} · NIB:{' '}
-                              <strong>{lookupResult.persil.nib_bpn || '-'}</strong> · Luas:{' '}
-                              {lookupResult.persil.luas_bpn_m2 ? `${lookupResult.persil.luas_bpn_m2} m²` : '-'}
-                            </span>
-                          )}
-                        </p>
-                      ) : (
-                        <p className="text-slate-600">
-                          Titik berada di luar poligon BPN terdaftar (data tetap dapat disimpan).
-                        </p>
-                      )}
+
+                      <div className="grid grid-cols-3 gap-2 text-xs">
+                        <div>
+                          <span className="text-slate-500 block">NIB</span>
+                          <span className="font-mono font-semibold text-slate-800">
+                            {lookupResult.persil ? lookupResult.persil.nib_bpn : '-'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block">Latitude</span>
+                          <span className="font-mono font-semibold text-slate-800">
+                            {objekCoords ? objekCoords.lat : '-'}
+                          </span>
+                        </div>
+                        <div>
+                          <span className="text-slate-500 block">Longitude</span>
+                          <span className="font-mono font-semibold text-slate-800">
+                            {objekCoords ? objekCoords.lng : '-'}
+                          </span>
+                        </div>
+                      </div>
+                      <div>
+                        {lookupResult.persil ? (
+                          <p>
+                            {process.env.NEXT_PUBLIC_BIDANG_REVEAL === "true" && process.env.NEXT_PUBLIC_NIB_REVEAL === "true" && (
+                              <span>
+                                Terdeteksi Persil #{lookupResult.persil.persil_id}
+                              </span>
+                            )}
+                          </p>
+                        ) : (
+                          <p className="text-slate-600">
+                            Titik berada di luar poligon BPN terdaftar.
+                          </p>
+                        )}
+                      </div>
                     </div>
                   )}
+                  <p className="text-[11px] text-slate-500">
+                    <i className="fa-solid fa-circle-info mr-1 text-sky-600" />
+                    Ketuk peta, {process.env.NEXT_PUBLIC_BIDANG_REVEAL === "true" ? "klik poligon bidang" : ""} atau geser pin hijau untuk menyesuaikan titik lokasi objek pajak.
+                  </p>
                 </div>
               </div>
             ) : (
@@ -819,7 +794,7 @@ export default function PbbPendataanClient() {
                   )}
 
                   {/* Wilayah dari Database */}
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 border border-slate-200 text-xs">
+                  <div className="grid grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 border border-slate-200 text-xs">
                     <div>
                       <span className="text-slate-500 block">Kelurahan</span>
                       <span className="font-semibold text-slate-800">
@@ -836,12 +811,12 @@ export default function PbbPendataanClient() {
 
                   <div className="sm:col-span-2">
                     <label className="block text-xs font-semibold text-slate-700 mb-1">
-                      Nomor NIB (Otomatis dari Peta / Manual) <span className="text-red-500">*</span>
+                      Nomor NIB (Otomatis dari Peta)
                     </label>
                     <div className="flex gap-2">
                       <input
                         type="text"
-                        required
+                        readOnly
                         value={form.nomor_nib}
                         onChange={(e) => setForm({ ...form, nomor_nib: e.target.value })}
                         placeholder="Terisi otomatis dari NIB BPN pada peta"
@@ -864,6 +839,9 @@ export default function PbbPendataanClient() {
                         </button>
                       )}
                     </div>
+                    <p className="text-xs text-slate-500 mt-0.5">
+                      *) Pastikan NIB yang tertera sudah sesuai dengan NIB yang tertera di sertifikat/dokumen.
+                    </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
@@ -1108,9 +1086,6 @@ export default function PbbPendataanClient() {
                           <div key={sub.id}>
                             <div>
                               NOP: <span className="font-mono font-semibold">{sub.nop_input}</span>
-                            </div>
-                            <div>
-                              Wajib Pajak: <strong>{sub.nama_pemilik}</strong> ({sub.status_verifikasi})
                             </div>
                           </div>
                         ))}
