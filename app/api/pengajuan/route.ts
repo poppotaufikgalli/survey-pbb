@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
-import { eq, sql } from 'drizzle-orm';
+import { eq, or, sql, SQL } from 'drizzle-orm';
 import { getDb } from '@/lib/db';
 import { pengajuanDataPbb, persilBpn, wilayahAdministrasi } from '@/db/schema';
 import { encryptNik } from '@/lib/crypto-pii';
@@ -94,6 +94,53 @@ export async function POST(req: NextRequest) {
         )
         .limit(1);
       matchedPersilId = nibMatch?.id ?? null;
+    }
+
+    // Cegah pengisian ganda: periksa apakah persil / NIB / lokasi sudah pernah diisi
+    if (matchedPersilId !== null) {
+      const [persilRow] = await db
+        .select({
+          jumlahPengajuan: persilBpn.jumlahPengajuan,
+          statusPendataan: persilBpn.statusPendataan,
+        })
+        .from(persilBpn)
+        .where(eq(persilBpn.id, matchedPersilId))
+        .limit(1);
+
+      if (
+        persilRow &&
+        (persilRow.jumlahPengajuan > 0 || persilRow.statusPendataan !== 'belum_terdata')
+      ) {
+        return NextResponse.json(
+          { message: 'Bidang persil ini sudah diisi dan tidak dapat diisi ulang.' },
+          { status: 409 }
+        );
+      }
+    }
+
+    const dupConditions: SQL[] = [
+      sql`(${pengajuanDataPbb.lokasiObjek} IS NOT NULL AND ST_DWithin(${pengajuanDataPbb.lokasiObjek}::geography, ST_SetSRID(ST_Point(${data.lng}, ${data.lat}), 4326)::geography, 15))`,
+    ];
+    if (matchedPersilId !== null) {
+      dupConditions.push(eq(pengajuanDataPbb.persilId, matchedPersilId));
+    }
+    if (data.nomor_nib) {
+      dupConditions.push(
+        sql`LOWER(TRIM(${pengajuanDataPbb.nomorNib})) = LOWER(TRIM(${data.nomor_nib}))`
+      );
+    }
+
+    const [existingSub] = await db
+      .select({ id: pengajuanDataPbb.id })
+      .from(pengajuanDataPbb)
+      .where(or(...dupConditions))
+      .limit(1);
+
+    if (existingSub) {
+      return NextResponse.json(
+        { message: 'Bidang/lokasi ini sudah memiliki data pengajuan sebelumnya.' },
+        { status: 409 }
+      );
     }
 
     const { encryptedBuffer, nikHash, nikMasked } = encryptNik(data.nik);

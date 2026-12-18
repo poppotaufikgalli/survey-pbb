@@ -4,6 +4,7 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import LeafletMapPicker from '@/components/LeafletMapPicker';
+import AdminMapView, { AdminMapPoint } from '@/components/AdminMapView';
 
 interface AdminUser {
   id: number;
@@ -88,13 +89,26 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
   const isAdmin = user.role === 'admin' || user.role === 'superadmin';
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'progress' | 'data' | 'users'>('progress');
+  const [activeTab, setActiveTab] = useState<'progress' | 'data' | 'peta' | 'users'>('progress');
 
   const [progress, setProgress] = useState<ProgressData | null>(null);
   const [loadingProgress, setLoadingProgress] = useState(true);
 
   const [items, setItems] = useState<PengajuanRow[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
+
+  // Peta Bidang (Tab Peta)
+  const [mapData, setMapData] = useState<{
+    summary: {
+      total_bidang: number;
+      sudah_diisi: number;
+      belum_diisi: number;
+      total_titik: number;
+    };
+    geojson: GeoJSON.FeatureCollection | null;
+    points: AdminMapPoint[];
+  } | null>(null);
+  const [loadingMap, setLoadingMap] = useState(false);
 
   // Manajemen User (khusus Admin)
   const [managedUsers, setManagedUsers] = useState<ManagedUserRow[]>([]);
@@ -183,6 +197,34 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
       loadItems();
     }
   }, [activeTab, loadItems]);
+
+  const loadMapData = useCallback(async () => {
+    setLoadingMap(true);
+    try {
+      const params = new URLSearchParams();
+      if (filterRw) params.set('rw', filterRw);
+      if (filterRt) params.set('rt', filterRt);
+      const res = await fetch(`/api/admin/peta?${params.toString()}`);
+      if (res.status === 401) {
+        router.push('/admin/login');
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        setMapData(data);
+      }
+    } catch (err) {
+      console.error('Gagal memuat peta bidang:', err);
+    } finally {
+      setLoadingMap(false);
+    }
+  }, [filterRw, filterRt, router]);
+
+  useEffect(() => {
+    if (activeTab === 'peta') {
+      loadMapData();
+    }
+  }, [activeTab, loadMapData]);
 
   const loadUsers = useCallback(async () => {
     if (!isAdmin) return;
@@ -447,6 +489,21 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
             Data Pengajuan PBB
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('peta');
+              setSidebarOpen(false);
+            }}
+            className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${activeTab === 'peta'
+              ? 'bg-emerald-600 text-white shadow'
+              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+          >
+            <i className="fa-solid fa-map-location-dot w-4 text-center" />
+            Peta Bidang PBB
+          </button>
+
           {isAdmin && (
             <button
               type="button"
@@ -512,9 +569,11 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
               <h1 className="text-sm sm:text-base font-bold text-slate-900">
                 {activeTab === 'progress'
                   ? 'Progres Pendataan Bidang PBB'
-                  : activeTab === 'users'
-                    ? 'Kelola Akun User RT & Admin'
-                    : 'Kelola & Edit Data Pengajuan PBB'}
+                  : activeTab === 'peta'
+                    ? 'Peta Status Pengisian Bidang PBB'
+                    : activeTab === 'users'
+                      ? 'Kelola Akun User RT & Admin'
+                      : 'Kelola & Edit Data Pengajuan PBB'}
               </h1>
               <p className="text-xs text-slate-500">
                 {progress?.wilayah
@@ -534,6 +593,7 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
             onClick={() => {
               loadProgress();
               if (activeTab === 'data') loadItems();
+              if (activeTab === 'peta') loadMapData();
             }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
           >
@@ -663,6 +723,80 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
                 </div>
               </>
             )
+          ) : activeTab === 'peta' ? (
+            /* Tab Peta Bidang PBB */
+            <div className="space-y-4">
+              {/* Filter RW/RT + Legenda Warna */}
+              <div className="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <select
+                    value={filterRw}
+                    disabled={isRt}
+                    onChange={(e) => {
+                      setFilterRw(e.target.value);
+                      setFilterRt('');
+                    }}
+                    className="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white disabled:bg-slate-100 focus:border-emerald-500 focus:outline-none"
+                  >
+                    <option value="">Semua RW</option>
+                    {rwOptions.map((rw) => (
+                      <option key={rw} value={rw}>
+                        RW {rw}
+                      </option>
+                    ))}
+                  </select>
+
+                  <select
+                    value={filterRt}
+                    disabled={isRt}
+                    onChange={(e) => setFilterRt(e.target.value)}
+                    className="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white disabled:bg-slate-100 focus:border-emerald-500 focus:outline-none"
+                  >
+                    <option value="">Semua RT</option>
+                    {rtOptions.map((rt) => (
+                      <option key={rt} value={rt}>
+                        RT {rt}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {/* Legenda Warna Bidang */}
+                <div className="flex flex-wrap items-center gap-4 text-xs">
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-block h-3.5 w-3.5 rounded bg-emerald-500/60 border-2 border-emerald-700" />
+                    <span className="font-medium text-slate-700">
+                      Sudah Diisi ({mapData?.summary.sudah_diisi ?? 0})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-block h-3.5 w-3.5 rounded bg-red-400/40 border border-red-600" />
+                    <span className="font-medium text-slate-700">
+                      Belum Diisi ({mapData?.summary.belum_diisi ?? 0})
+                    </span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <span className="inline-block h-3 w-3 rounded-full bg-emerald-500 border-2 border-emerald-950" />
+                    <span className="font-medium text-slate-700">
+                      Titik Pengajuan ({mapData?.summary.total_titik ?? 0})
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              {loadingMap ? (
+                <div className="rounded-2xl bg-white border border-slate-200 py-16 text-center text-sm text-slate-500">
+                  <i className="fa-solid fa-spinner fa-spin mr-2" />
+                  Memuat peta bidang...
+                </div>
+              ) : (
+                <AdminMapView
+                  geojson={mapData?.geojson ?? null}
+                  points={mapData?.points ?? []}
+                  onSelectPoint={(id) => openEditModal(id)}
+                />
+              )}
+            </div>
           ) : activeTab === 'users' && isAdmin ? (
             /* Tab Kelola User RT */
             <div className="space-y-5">

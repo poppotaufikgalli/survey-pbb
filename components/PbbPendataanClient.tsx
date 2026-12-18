@@ -79,30 +79,32 @@ export default function PbbPendataanClient() {
   });
 
   const [submitting, setSubmitting] = useState(false);
+  const [showAlreadyFilledModal, setShowAlreadyFilledModal] = useState(false);
   const [submitFeedback, setSubmitFeedback] = useState<{
     type: 'success' | 'error';
     text: string;
   } | null>(null);
 
   // Muat data wilayah aktif dari .env (WILAYAH_SELECTED)
-  useEffect(() => {
-    async function loadSelected() {
-      try {
-        const res = await fetch('/api/wilayah/selected');
-        if (res.ok) {
-          const data = await res.json();
-          setKodeWilayah(data.kode_wilayah || '010004');
-          setWilayah(data.wilayah || null);
-          setRtrwList(data.rtrw || []);
-        }
-      } catch (err) {
-        console.error('Gagal memuat wilayah:', err);
-      } finally {
-        setLoadingWilayah(false);
+  const loadSelected = useCallback(async () => {
+    try {
+      const res = await fetch('/api/wilayah/selected');
+      if (res.ok) {
+        const data = await res.json();
+        setKodeWilayah(data.kode_wilayah || '010004');
+        setWilayah(data.wilayah || null);
+        setRtrwList(data.rtrw || []);
       }
+    } catch (err) {
+      console.error('Gagal memuat wilayah:', err);
+    } finally {
+      setLoadingWilayah(false);
     }
-    loadSelected();
   }, []);
+
+  useEffect(() => {
+    loadSelected();
+  }, [loadSelected]);
 
   // Kelompokkan RT berdasarkan RW untuk menu tombol
   const groupedByRw = useMemo(() => {
@@ -274,6 +276,14 @@ export default function PbbPendataanClient() {
       return;
     }
 
+    if (lookupResult?.already_filled) {
+      setSubmitFeedback({
+        type: 'error',
+        text: 'Bidang ini sudah pernah diisi dan tidak dapat disimpan ulang.',
+      });
+      return;
+    }
+
     setSubmitting(true);
     try {
       const deviceInfo = {
@@ -317,11 +327,16 @@ export default function PbbPendataanClient() {
           nik: '',
           nama_pemilik_objek_pajak: '',
           alamat: '',
-          rw: form.rw,
-          rt: form.rt,
+          rw: '',
+          rt: '',
           nomor_wa: '',
         });
-        runPreFillCheck(objekCoords.lat, objekCoords.lng);
+        setLookupResult(null);
+        setObjekCoords(null);
+        setMatchedPersilId(null);
+        setStep(1);
+        setMode('menu');
+        loadSelected();
       }
     } catch {
       setSubmitFeedback({
@@ -387,6 +402,34 @@ export default function PbbPendataanClient() {
       <main className="flex-1 mx-auto w-full max-w-5xl px-4 py-5">
         {mode === 'menu' ? (
           <div className="space-y-6">
+            {submitFeedback && (
+              <div
+                className={`rounded-2xl border p-4 text-xs sm:text-sm font-medium flex items-start justify-between gap-3 ${
+                  submitFeedback.type === 'success'
+                    ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                    : 'bg-red-50 border-red-500 text-red-800'
+                }`}
+              >
+                <div className="flex items-start gap-2.5">
+                  <i
+                    className={`fa-solid ${
+                      submitFeedback.type === 'success'
+                        ? 'fa-circle-check text-emerald-600'
+                        : 'fa-circle-xmark text-red-600'
+                    } text-base mt-0.5`}
+                  />
+                  <span>{submitFeedback.text}</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setSubmitFeedback(null)}
+                  className="text-slate-500 hover:text-slate-800"
+                >
+                  <i className="fa-solid fa-xmark" />
+                </button>
+              </div>
+            )}
+
             {/* Banner Pengisian Langsung */}
             <section className="rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-800 p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
               <div className="space-y-1.5">
@@ -537,7 +580,13 @@ export default function PbbPendataanClient() {
                 <button
                   type="button"
                   disabled={gpsStatus !== 'active' || !objekCoords}
-                  onClick={() => setStep(2)}
+                  onClick={() => {
+                    if (lookupResult?.already_filled) {
+                      setShowAlreadyFilledModal(true);
+                      return;
+                    }
+                    setStep(2);
+                  }}
                   className="flex items-center gap-2.5 text-left disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   <span
@@ -760,6 +809,15 @@ export default function PbbPendataanClient() {
                     </p>
                   </div>
 
+                  {lookupResult?.already_filled && (
+                    <div className="rounded-xl bg-red-50 border border-red-400 p-3.5 text-xs font-medium text-red-800 flex items-start gap-2.5">
+                      <i className="fa-solid fa-ban text-red-600 text-base mt-0.5" />
+                      <span>
+                        Bidang/NIB ini sudah terdata sebelumnya. Tombol simpan dinonaktifkan untuk mencegah pengisian ganda.
+                      </span>
+                    </div>
+                  )}
+
                   {/* Wilayah dari Database */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 rounded-xl bg-slate-50 p-3 border border-slate-200 text-xs">
                     <div>
@@ -975,7 +1033,13 @@ export default function PbbPendataanClient() {
                     <button
                       type="button"
                       disabled={gpsStatus !== 'active' || !objekCoords}
-                      onClick={() => setStep(2)}
+                      onClick={() => {
+                        if (lookupResult?.already_filled) {
+                          setShowAlreadyFilledModal(true);
+                          return;
+                        }
+                        setStep(2);
+                      }}
                       className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed px-5 py-3 text-sm font-bold text-white shadow transition"
                     >
                       Lanjut ke Form Pengisian
@@ -996,7 +1060,11 @@ export default function PbbPendataanClient() {
                     <button
                       type="submit"
                       form="pbb-pendataan-form"
-                      disabled={submitting || gpsStatus !== 'active'}
+                      disabled={
+                        submitting ||
+                        gpsStatus !== 'active' ||
+                        Boolean(lookupResult?.already_filled)
+                      }
                       className="flex-1 inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed px-5 py-3 text-sm font-bold text-white shadow transition"
                     >
                       {submitting ? (
@@ -1015,6 +1083,52 @@ export default function PbbPendataanClient() {
                 )}
               </div>
             </div>
+            {/* Popup Peringatan Bidang Sudah Diisi */}
+            {showAlreadyFilledModal && (
+              <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                <div className="w-full max-w-md rounded-2xl bg-white p-5 sm:p-6 shadow-2xl space-y-4">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                      <i className="fa-solid fa-ban text-lg" />
+                    </div>
+                    <div>
+                      <h3 className="text-base font-bold text-slate-900">
+                        Bidang Sudah Terisi
+                      </h3>
+                      <p className="text-xs text-slate-600 mt-1">
+                        Bidang atau lokasi ini sudah memiliki data pendataan sebelumnya sehingga tidak dapat diisi ulang. Silakan pilih titik atau bidang lain yang belum terdata.
+                      </p>
+                    </div>
+                  </div>
+
+                  {lookupResult?.existing_submissions &&
+                    lookupResult.existing_submissions.length > 0 && (
+                      <div className="rounded-xl bg-amber-50 border border-amber-200 p-3 text-xs text-amber-900 space-y-1">
+                        {lookupResult.existing_submissions.slice(0, 2).map((sub) => (
+                          <div key={sub.id}>
+                            <div>
+                              NOP: <span className="font-mono font-semibold">{sub.nop_input}</span>
+                            </div>
+                            <div>
+                              Wajib Pajak: <strong>{sub.nama_pemilik}</strong> ({sub.status_verifikasi})
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+
+                  <div className="flex justify-end">
+                    <button
+                      type="button"
+                      onClick={() => setShowAlreadyFilledModal(false)}
+                      className="rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2 text-xs font-bold text-white"
+                    >
+                      Mengerti
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
           </div>
         )}
       </main>

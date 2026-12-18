@@ -1,0 +1,3 @@
+1. saya ingin apabila bidang telah diisi tidak dapat diisi lagi, pada jika ada pada halaman peta & cek bidang maka akan muncul popup pada saat lanjut dan tidak bisa lanjut. pada saat di halaman formulir pendataan tombol simpan tidak aktif. 
+2. kemudian untuk proses yang tidak double setelah berhasil disimpan sebaikan kembali ke halaman awal. 
+3. saya ingin ada halaman baru pada admin yang dapat menampilkan peta dan bidang yang telah dilakukan pengisian. sehingga bisa dibedakan mana yang sudah diisi dan tidak berdasarkan warna. untuk user bukan admin tampilkan data berdasarkan rw & rt nya
