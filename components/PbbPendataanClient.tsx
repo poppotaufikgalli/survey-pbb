@@ -491,32 +491,6 @@ export default function PbbPendataanClient() {
             <main className="flex-1 mx-auto w-full max-w-5xl px-4 py-5">
                 {mode === 'menu' ? (
                     <div className="space-y-6">
-                        {submitFeedback && (
-                            <div
-                                className={`rounded-2xl border p-4 text-xs sm:text-sm font-medium flex items-start justify-between gap-3 ${submitFeedback.type === 'success'
-                                    ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                                    : 'bg-red-50 border-red-500 text-red-800'
-                                    }`}
-                            >
-                                <div className="flex items-start gap-2.5">
-                                    <i
-                                        className={`fa-solid ${submitFeedback.type === 'success'
-                                            ? 'fa-circle-check text-emerald-600'
-                                            : 'fa-circle-xmark text-red-600'
-                                            } text-base mt-0.5`}
-                                    />
-                                    <span>{submitFeedback.text}</span>
-                                </div>
-                                <button
-                                    type="button"
-                                    onClick={() => setSubmitFeedback(null)}
-                                    className="text-slate-500 hover:text-slate-800"
-                                >
-                                    <i className="fa-solid fa-xmark" />
-                                </button>
-                            </div>
-                        )}
-
                         {/* Banner Pengisian Langsung */}
                         <section className="rounded-2xl bg-gradient-to-br from-emerald-700 to-teal-800 p-5 sm:p-6 text-white shadow-lg flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
                             <div className="space-y-1.5">
