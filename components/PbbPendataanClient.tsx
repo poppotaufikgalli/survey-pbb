@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import LeafletMapPicker, { PersilGeoProps } from '@/components/LeafletMapPicker';
+import { toast } from 'sonner';
 
 interface WilayahInfo {
     kode_wilayah: string;
@@ -94,6 +95,7 @@ export default function PbbPendataanClient() {
     const [submitting, setSubmitting] = useState(false);
     const [showAlreadyFilledModal, setShowAlreadyFilledModal] = useState(false);
     const [showReportModal, setShowReportModal] = useState(false);
+    const [showNotInBPNPoligonModal, setShowNotInBPNPoligonModal] = useState(false);
     const [submitFeedback, setSubmitFeedback] = useState<{
         type: 'success' | 'error';
         text: string;
@@ -329,11 +331,13 @@ export default function PbbPendataanClient() {
                     type: 'error',
                     text: data?.message || 'Gagal menyimpan data ke database.',
                 });
+                toast.error('Gagal menyimpan data ke database.');
             } else {
                 setSubmitFeedback({
                     type: 'success',
                     text: `Data berhasil tersimpan ke database (ID #${data.id}). Terima kasih atas partisipasi Anda!`,
                 });
+                toast.success('Data berhasil tersimpan ke database.');
                 setForm({
                     nop: '',
                     nomor_nib: '',
@@ -357,6 +361,7 @@ export default function PbbPendataanClient() {
                 type: 'error',
                 text: 'Terjadi gangguan jaringan saat menyimpan data.',
             });
+            toast.error('Terjadi gangguan jaringan saat menyimpan data.');
         } finally {
             setSubmitting(false);
         }
@@ -1133,6 +1138,11 @@ export default function PbbPendataanClient() {
                                                         setShowAlreadyFilledModal(true);
                                                         return;
                                                     }
+
+                                                    if (!lookupResult?.found_persil) {
+                                                        setShowNotInBPNPoligonModal(true);
+                                                        return;
+                                                    }
                                                     setStep(2);
                                                 }}
                                                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-300 disabled:cursor-not-allowed px-5 py-3 text-sm font-bold text-white shadow transition"
@@ -1214,6 +1224,35 @@ export default function PbbPendataanClient() {
                                         <button
                                             type="button"
                                             onClick={() => setShowAlreadyFilledModal(false)}
+                                            className="rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2 text-xs font-bold text-white"
+                                        >
+                                            Mengerti
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                        {showNotInBPNPoligonModal && (
+                            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+                                <div className="w-full max-w-md rounded-2xl bg-white p-5 sm:p-6 shadow-2xl space-y-4">
+                                    <div className="flex items-start gap-3">
+                                        <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-100 text-red-600">
+                                            <i className="fa-solid fa-ban text-lg" />
+                                        </div>
+                                        <div>
+                                            <h3 className="text-base font-bold text-slate-900">
+                                                Lokasi Berada Di Luar Poligon BPN
+                                            </h3>
+                                            <p className="text-xs text-slate-600 mt-1">
+                                                Lokasi ini berada di luar area kerja BPN sehingga tidak dapat diisi ulang. Silakan pilih titik atau bidang lain yang belum terdata.
+                                            </p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex justify-end">
+                                        <button
+                                            type="button"
+                                            onClick={() => setShowNotInBPNPoligonModal(false)}
                                             className="rounded-xl bg-slate-900 hover:bg-slate-800 px-4 py-2 text-xs font-bold text-white"
                                         >
                                             Mengerti
@@ -1365,18 +1404,16 @@ export default function PbbPendataanClient() {
 
                                     {reportFeedback && (
                                         <div
-                                            className={`rounded-xl border p-3 text-xs font-medium flex items-center gap-2 ${
-                                                reportFeedback.type === 'success'
-                                                    ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                                                    : 'bg-red-50 border-red-500 text-red-800'
-                                            }`}
+                                            className={`rounded-xl border p-3 text-xs font-medium flex items-center gap-2 ${reportFeedback.type === 'success'
+                                                ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                                                : 'bg-red-50 border-red-500 text-red-800'
+                                                }`}
                                         >
                                             <i
-                                                className={`fa-solid ${
-                                                    reportFeedback.type === 'success'
-                                                        ? 'fa-circle-check text-emerald-600'
-                                                        : 'fa-circle-xmark text-red-600'
-                                                }`}
+                                                className={`fa-solid ${reportFeedback.type === 'success'
+                                                    ? 'fa-circle-check text-emerald-600'
+                                                    : 'fa-circle-xmark text-red-600'
+                                                    }`}
                                             />
                                             <span>{reportFeedback.text}</span>
                                         </div>
