@@ -1,0 +1,3 @@
+1. tambahkan fitur untuk melaporkan bidang yang telah diisi dan bidang yang tidak terdaftar di polygon BPN, untuk modal telah saya siapkan. data yang perlu disimpan adalah lat, lng, rt, rw, kelurahan, persil_id (jika ada), nama pelapor, nomor telp pelapor, catatan. data tersebut akan disimpan ke database pada tabel user_laporan.
+2. buat menu untuk melihat laporan user, user rt rw, kelurahan bisa melihat laporan berdasarkan RT dan RW, 
+3. untuk AdminMapView ganti menggunakan leaflet.js tidak menggunakan MapLibre

@@ -83,19 +83,40 @@ interface EditDetail extends PengajuanRow {
   nik: string;
 }
 
+interface LaporanRow {
+  id: number;
+  persil_id: number | null;
+  lat: number;
+  lng: number;
+  rt: string | null;
+  rw: string | null;
+  kelurahan: string | null;
+  kode_wilayah: string | null;
+  nama_pelapor: string;
+  nomor_telp_pelapor: string;
+  catatan: string;
+  jenis_laporan: string;
+  status_laporan: 'baru' | 'diproses' | 'selesai';
+  created_at: string;
+}
+
 export default function AdminDashboardClient({ user }: { user: AdminUser }) {
   const router = useRouter();
   const isRt = user.role === 'rt';
   const isAdmin = user.role === 'admin' || user.role === 'superadmin';
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<'progress' | 'data' | 'peta' | 'users'>('progress');
+  const [activeTab, setActiveTab] = useState<'progress' | 'data' | 'peta' | 'laporan' | 'users'>('progress');
 
   const [progress, setProgress] = useState<ProgressData | null>(null);
   const [loadingProgress, setLoadingProgress] = useState(true);
 
   const [items, setItems] = useState<PengajuanRow[]>([]);
   const [loadingItems, setLoadingItems] = useState(false);
+
+  // Laporan User
+  const [laporanList, setLaporanList] = useState<LaporanRow[]>([]);
+  const [loadingLaporan, setLoadingLaporan] = useState(false);
 
   // Peta Bidang (Tab Peta)
   const [mapData, setMapData] = useState<{
@@ -109,6 +130,7 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
     points: AdminMapPoint[];
   } | null>(null);
   const [loadingMap, setLoadingMap] = useState(false);
+  const [tileVersion, setTileVersion] = useState<number>(0);
 
   // Manajemen User (khusus Admin)
   const [managedUsers, setManagedUsers] = useState<ManagedUserRow[]>([]);
@@ -225,6 +247,49 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
       loadMapData();
     }
   }, [activeTab, loadMapData]);
+
+  const loadLaporan = useCallback(async () => {
+    setLoadingLaporan(true);
+    try {
+      const params = new URLSearchParams();
+      if (filterRw) params.set('rw', filterRw);
+      if (filterRt) params.set('rt', filterRt);
+      if (searchQuery) params.set('q', searchQuery);
+      const res = await fetch(`/api/admin/laporan?${params.toString()}`);
+      if (res.status === 401) {
+        router.push('/admin/login');
+        return;
+      }
+      if (res.ok) {
+        const data = await res.json();
+        setLaporanList(data.items || []);
+      }
+    } catch (err) {
+      console.error('Gagal memuat laporan user:', err);
+    } finally {
+      setLoadingLaporan(false);
+    }
+  }, [filterRw, filterRt, searchQuery, router]);
+
+  useEffect(() => {
+    if (activeTab === 'laporan') {
+      loadLaporan();
+    }
+  }, [activeTab, loadLaporan]);
+
+  const updateLaporanStatus = async (
+    id: number,
+    status_laporan: 'baru' | 'diproses' | 'selesai'
+  ) => {
+    const res = await fetch('/api/admin/laporan', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id, status_laporan }),
+    });
+    if (res.ok) {
+      loadLaporan();
+    }
+  };
 
   const loadUsers = useCallback(async () => {
     if (!isAdmin) return;
@@ -380,6 +445,8 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
         });
         loadItems();
         loadProgress();
+        setTileVersion(Date.now());
+        if (activeTab === 'peta') loadMapData();
       }
     } catch {
       setEditFeedback({
@@ -407,6 +474,8 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
         return;
       }
       await Promise.all([loadItems(), loadProgress()]);
+      setTileVersion(Date.now());
+      if (activeTab === 'peta') loadMapData();
     } catch {
       alert('Terjadi gangguan jaringan saat menghapus data.');
     }
@@ -504,6 +573,21 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
             Peta Bidang PBB
           </button>
 
+          <button
+            type="button"
+            onClick={() => {
+              setActiveTab('laporan');
+              setSidebarOpen(false);
+            }}
+            className={`w-full flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${activeTab === 'laporan'
+              ? 'bg-emerald-600 text-white shadow'
+              : 'text-slate-300 hover:bg-slate-800 hover:text-white'
+              }`}
+          >
+            <i className="fa-solid fa-flag w-4 text-center" />
+            Laporan User
+          </button>
+
           {isAdmin && (
             <button
               type="button"
@@ -571,9 +655,11 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
                   ? 'Progres Pendataan Bidang PBB'
                   : activeTab === 'peta'
                     ? 'Peta Status Pengisian Bidang PBB'
-                    : activeTab === 'users'
-                      ? 'Kelola Akun User RT & Admin'
-                      : 'Kelola & Edit Data Pengajuan PBB'}
+                    : activeTab === 'laporan'
+                      ? 'Laporan User & Kendala Bidang'
+                      : activeTab === 'users'
+                        ? 'Kelola Akun User RT & Admin'
+                        : 'Kelola & Edit Data Pengajuan PBB'}
               </h1>
               <p className="text-xs text-slate-500">
                 {progress?.wilayah
@@ -593,7 +679,11 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
             onClick={() => {
               loadProgress();
               if (activeTab === 'data') loadItems();
-              if (activeTab === 'peta') loadMapData();
+              if (activeTab === 'peta') {
+                setTileVersion(Date.now());
+                loadMapData();
+              }
+              if (activeTab === 'laporan') loadLaporan();
             }}
             className="inline-flex items-center gap-1.5 rounded-lg border border-slate-300 bg-white hover:bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700"
           >
@@ -793,9 +883,135 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
                 <AdminMapView
                   geojson={mapData?.geojson ?? null}
                   points={mapData?.points ?? []}
+                  tileVersion={tileVersion}
                   onSelectPoint={(id) => openEditModal(id)}
                 />
               )}
+            </div>
+          ) : activeTab === 'laporan' ? (
+            /* Tab Laporan User (terfilter per RT & RW) */
+            <div className="space-y-4">
+              <div className="rounded-2xl bg-white p-4 border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Cari nama pelapor, telp, catatan..."
+                  className="rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-emerald-500 focus:outline-none"
+                />
+                <select
+                  value={filterRw}
+                  disabled={isRt}
+                  onChange={(e) => {
+                    setFilterRw(e.target.value);
+                    setFilterRt('');
+                  }}
+                  className="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white disabled:bg-slate-100 focus:border-emerald-500 focus:outline-none"
+                >
+                  <option value="">Semua RW</option>
+                  {rwOptions.map((rw) => (
+                    <option key={rw} value={rw}>
+                      RW {rw}
+                    </option>
+                  ))}
+                </select>
+                <select
+                  value={filterRt}
+                  disabled={isRt}
+                  onChange={(e) => setFilterRt(e.target.value)}
+                  className="rounded-xl border border-slate-300 px-3 py-2 text-xs bg-white disabled:bg-slate-100 focus:border-emerald-500 focus:outline-none"
+                >
+                  <option value="">Semua RT</option>
+                  {rtOptions.map((rt) => (
+                    <option key={rt} value={rt}>
+                      RT {rt}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div className="rounded-2xl bg-white border border-slate-200 shadow-sm overflow-hidden">
+                {loadingLaporan ? (
+                  <div className="py-12 text-center text-sm text-slate-500">
+                    <i className="fa-solid fa-spinner fa-spin mr-2" />
+                    Memuat laporan user...
+                  </div>
+                ) : laporanList.length === 0 ? (
+                  <div className="py-12 text-center text-sm text-slate-500">
+                    Belum ada laporan user untuk wilayah/filter ini.
+                  </div>
+                ) : (
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-slate-50 text-slate-600 uppercase">
+                        <tr>
+                          <th className="px-4 py-3">RW / RT</th>
+                          <th className="px-4 py-3">Pelapor</th>
+                          <th className="px-4 py-3">Catatan Laporan</th>
+                          <th className="px-4 py-3">Lokasi &amp; Persil</th>
+                          <th className="px-4 py-3">Waktu</th>
+                          <th className="px-4 py-3">Status</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-slate-100">
+                        {laporanList.map((lap) => (
+                          <tr key={lap.id} className="hover:bg-slate-50">
+                            <td className="px-4 py-3 whitespace-nowrap font-semibold">
+                              RW {lap.rw || '-'} / RT {lap.rt || '-'}
+                              <div className="text-[11px] font-normal text-slate-500">
+                                {lap.kelurahan || '-'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3">
+                              <div className="font-semibold text-slate-900">
+                                {lap.nama_pelapor}
+                              </div>
+                              <div className="text-[11px] text-slate-500">
+                                {lap.nomor_telp_pelapor}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 max-w-sm">
+                              <span className="inline-block mb-1 rounded bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800">
+                                {lap.jenis_laporan}
+                              </span>
+                              <p className="text-slate-800 whitespace-pre-line">
+                                {lap.catatan}
+                              </p>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap font-mono text-[11px] text-slate-600">
+                              <div>
+                                {lap.lat.toFixed(5)}, {lap.lng.toFixed(5)}
+                              </div>
+                              <div className="font-sans text-slate-500">
+                                Persil: {lap.persil_id ? `#${lap.persil_id}` : 'Luar BPN'}
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap text-[11px] text-slate-500">
+                              {new Date(lap.created_at).toLocaleString('id-ID')}
+                            </td>
+                            <td className="px-4 py-3 whitespace-nowrap">
+                              <select
+                                value={lap.status_laporan}
+                                onChange={(e) =>
+                                  updateLaporanStatus(
+                                    lap.id,
+                                    e.target.value as 'baru' | 'diproses' | 'selesai'
+                                  )
+                                }
+                                className="rounded-lg border border-slate-300 px-2 py-1 text-xs bg-white"
+                              >
+                                <option value="baru">baru</option>
+                                <option value="diproses">diproses</option>
+                                <option value="selesai">selesai</option>
+                              </select>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
             </div>
           ) : activeTab === 'users' && isAdmin ? (
             /* Tab Kelola User RT */

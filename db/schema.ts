@@ -15,6 +15,7 @@ import {
   jsonb,
   unique,
   boolean,
+  doublePrecision,
   customType,
 } from 'drizzle-orm/pg-core';
 import { sql } from 'drizzle-orm';
@@ -183,4 +184,36 @@ export const adminUsers = pgTable(
       .notNull(),
   },
   (table) => [unique('admin_users_username_key').on(table.username)]
+);
+
+export const userLaporan = pgTable(
+  'user_laporan',
+  {
+    id: bigserial({ mode: 'number' }).primaryKey().notNull(),
+    persilId: bigint('persil_id', { mode: 'number' }),
+    lat: doublePrecision('lat').notNull(),
+    lng: doublePrecision('lng').notNull(),
+    rt: varchar('rt', { length: 3 }),
+    rw: varchar('rw', { length: 3 }),
+    kelurahan: varchar('kelurahan', { length: 120 }),
+    kodeWilayah: varchar('kode_wilayah', { length: 20 }),
+    namaPelapor: varchar('nama_pelapor', { length: 150 }).notNull(),
+    nomorTelpPelapor: varchar('nomor_telp_pelapor', { length: 30 }).notNull(),
+    catatan: text('catatan').notNull(),
+    jenisLaporan: varchar('jenis_laporan', { length: 40 })
+      .default('bidang_bermasalah')
+      .notNull(),
+    statusLaporan: varchar('status_laporan', { length: 30 }).default('baru').notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'string' })
+      .defaultNow()
+      .notNull(),
+  },
+  (table) => [
+    index('idx_user_laporan_rw_rt').using(
+      'btree',
+      table.kodeWilayah.asc().nullsLast().op('text_ops'),
+      table.rw.asc().nullsLast().op('text_ops'),
+      table.rt.asc().nullsLast().op('text_ops')
+    ),
+  ]
 );
