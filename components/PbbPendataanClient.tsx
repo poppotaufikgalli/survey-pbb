@@ -455,10 +455,9 @@ export default function PbbPendataanClient() {
                                 {loadingWilayah ? (
                                     'Memuat wilayah...'
                                 ) : wilayah ? (
-                                    <span>
-                                        Kel. {wilayah.nama_kelurahan}
-                                        <span className="hidden sm:block">, Kec. {wilayah.nama_kecamatan}</span>
-                                    </span>
+                                    <>
+                                        <span>Kel. {wilayah.nama_kelurahan}</span><span className="hidden sm:block">- Kec. {wilayah.nama_kecamatan}</span>
+                                    </>
                                 ) : (
                                     <span>Kode Wilayah: {kodeWilayah}</span>
                                 )}
