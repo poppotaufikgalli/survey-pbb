@@ -770,7 +770,7 @@ export default function PbbPendataanClient() {
                                                         className="px-1 underline rounded-xl text-xs text-amber-500 text-sm font-semibold hover:text-amber-700 flex items-center gap-1 cursor-pointer"
                                                     >
                                                         <i className="fa-solid fa-triangle-exclamation" />
-                                                        Buat Laporan
+                                                        Lapor
                                                     </button>
                                                 </div>
                                             </div>
@@ -792,7 +792,7 @@ export default function PbbPendataanClient() {
                                                     className="px-1 underline rounded-xl text-xs text-amber-500 text-sm font-semibold hover:text-amber-700 flex items-center gap-1 cursor-pointer"
                                                 >
                                                     <i className="fa-solid fa-triangle-exclamation" />
-                                                    Buat Laporan
+                                                    Lapor
                                                 </button>
                                             </div>
                                         </div>
@@ -823,14 +823,20 @@ export default function PbbPendataanClient() {
                                                     </span>
                                                 </div>
                                             </div>
-                                            <div>
-                                                <p>
-                                                    {process.env.NEXT_PUBLIC_BIDANG_REVEAL === "true" && process.env.NEXT_PUBLIC_NIB_REVEAL === "true" && (
-                                                        <span>
-                                                            Terdeteksi Persil #{lookupResult.persil.persil_id}
-                                                        </span>
-                                                    )}
-                                                </p>
+                                            <div className="flex justify-between items-center">
+                                                {process.env.NEXT_PUBLIC_BIDANG_REVEAL === "true" && process.env.NEXT_PUBLIC_NIB_REVEAL === "true" && (
+                                                    <p>
+                                                        Terdeteksi Persil #{lookupResult.persil.persil_id}
+                                                    </p>
+                                                )}
+                                                <button
+                                                    type="button"
+                                                    onClick={openReportModal}
+                                                    className="px-1 underline rounded-xl text-xs text-amber-500 text-sm font-semibold hover:text-amber-700 flex items-center gap-1 cursor-pointer"
+                                                >
+                                                    <i className="fa-solid fa-triangle-exclamation" />
+                                                    Lapor
+                                                </button>
                                             </div>
                                         </div>
                                     )}
@@ -1254,7 +1260,8 @@ export default function PbbPendataanClient() {
                                                 <p className="text-xs text-slate-600 mt-0.5">
                                                     {lookupResult?.already_filled
                                                         ? 'Laporkan kendala pada bidang yang sudah terisi'
-                                                        : 'Laporkan bidang yang belum terdaftar di poligon BPN'}
+                                                        : !lookupResult ? 'Laporkan bidang yang belum terdaftar di poligon BPN'
+                                                            : 'Laporkan bidang yang belum terdata'}
                                                 </p>
                                             </div>
                                         </div>

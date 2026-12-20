@@ -313,7 +313,7 @@ export default function LeafletMapPicker({
             />
 
             {/* Base Layer Switcher */}
-            <div className="absolute top-2.5 right-2.5 z-[400] flex items-center gap-1 rounded-lg bg-white/95 p-1 shadow-md border border-slate-200 backdrop-blur-sm">
+            <div className="absolute top-2.5 right-2.5 z-[50] flex items-center gap-1 rounded-lg bg-white/95 p-1 shadow-md border border-slate-200 backdrop-blur-sm">
                 <button
                     type="button"
                     onClick={() => setBaseLayer('osm')}
