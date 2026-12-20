@@ -442,7 +442,7 @@ export default function PbbPendataanClient() {
             {/* Header Responsive */}
             <header className="sticky top-0 z-30 bg-slate-900 text-white shadow-md">
                 <div className="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500 text-white shadow">
                             <i className="fa-solid fa-map-location-dot text-lg" />
                         </div>
@@ -451,7 +451,6 @@ export default function PbbPendataanClient() {
                                 Pendataan Objek Pajak PBB
                             </h1>
                             <p className="text-xs text-slate-300 flex items-center gap-1.5">
-                                <i className="fa-solid fa-location-dot text-emerald-400" />
                                 {loadingWilayah ? (
                                     'Memuat wilayah...'
                                 ) : wilayah ? (
