@@ -441,8 +441,8 @@ export default function PbbPendataanClient() {
         <div className="min-h-screen flex flex-col bg-slate-100 text-slate-900">
             {/* Header Responsive */}
             <header className="sticky top-0 z-30 bg-slate-900 text-white shadow-md">
-                <div className="mx-auto max-w-5xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
-                    <div className="flex items-center gap-2">
+                <div className="mx-auto max-w-5xl px-4 py-3 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3">
                         <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500 text-white shadow">
                             <i className="fa-solid fa-map-location-dot text-lg" />
                         </div>
@@ -451,11 +451,13 @@ export default function PbbPendataanClient() {
                                 Pendataan Objek Pajak PBB
                             </h1>
                             <p className="text-xs text-slate-300 flex items-center gap-1.5">
+                                <i className="fa-solid fa-location-dot text-emerald-400" />
                                 {loadingWilayah ? (
                                     'Memuat wilayah...'
                                 ) : wilayah ? (
                                     <span>
-                                        Kel. {wilayah.nama_kelurahan}, Kec. {wilayah.nama_kecamatan}
+                                        Kel. {wilayah.nama_kelurahan}
+                                        <span className="hidden sm:block">, Kec. {wilayah.nama_kecamatan}</span>
                                     </span>
                                 ) : (
                                     <span>Kode Wilayah: {kodeWilayah}</span>
@@ -772,8 +774,8 @@ export default function PbbPendataanClient() {
                                     ) : !lookupResult.persil ? (
                                         <div className="rounded-xl bg-slate-50 border border-slate-300 p-3 text-xs text-slate-900 space-y-1.5">
                                             <p className="font-bold flex items-center gap-1.5 text-slate-800">
-                                                <i className="fa-solid fa-triangle-exclamation" />
-                                                Perhatian: Titik berada di luar poligon BPN terdaftar
+                                                <i className="fa-solid fa-xmark-circle" />
+                                                Titik berada di luar poligon BPN terdaftar
                                             </p>
                                             <div className="grid grid-cols-3 gap-2 text-xs">
                                                 <div>
