@@ -1096,11 +1096,10 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
 
                 {userFeedback && (
                   <div
-                    className={`rounded-xl border p-3 text-xs font-medium ${
-                      userFeedback.type === 'success'
-                        ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
-                        : 'bg-red-50 border-red-500 text-red-800'
-                    }`}
+                    className={`rounded-xl border p-3 text-xs font-medium ${userFeedback.type === 'success'
+                      ? 'bg-emerald-50 border-emerald-500 text-emerald-800'
+                      : 'bg-red-50 border-red-500 text-red-800'
+                      }`}
                   >
                     {userFeedback.text}
                   </div>
@@ -1149,11 +1148,10 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
                             </td>
                             <td className="px-4 py-3">
                               <span
-                                className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${
-                                  u.aktif
-                                    ? 'bg-emerald-100 text-emerald-800'
-                                    : 'bg-slate-200 text-slate-700'
-                                }`}
+                                className={`inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold ${u.aktif
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : 'bg-slate-200 text-slate-700'
+                                  }`}
                               >
                                 {u.aktif ? 'Aktif' : 'Nonaktif'}
                               </span>
@@ -1275,18 +1273,29 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
                     <table className="w-full text-left text-xs">
                       <thead className="bg-slate-50 text-slate-600 uppercase">
                         <tr>
+                          <th className="px-4 py-3 text-center">Aksi</th>
                           <th className="px-4 py-3">RW / RT</th>
                           <th className="px-4 py-3">NOP &amp; NIB</th>
                           <th className="px-4 py-3">Wajib Pajak &amp; Pemilik</th>
                           <th className="px-4 py-3">Alamat &amp; Wilayah</th>
                           <th className="px-4 py-3">Lokasi</th>
                           <th className="px-4 py-3">Status</th>
-                          <th className="px-4 py-3 text-right">Aksi</th>
+                          <th className="px-4 py-3 text-right">&nbsp;</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-100">
                         {items.map((item) => (
                           <tr key={item.id} className="hover:bg-slate-50">
+                            <td className="px-4 py-3">
+                              <button
+                                type="button"
+                                onClick={() => openEditModal(item.id)}
+                                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition"
+                              >
+                                <i className="fa-solid fa-pen-to-square" />
+                                Cek
+                              </button>
+                            </td>
                             <td className="px-4 py-3 whitespace-nowrap font-semibold">
                               RW {item.kode_rw || '-'} / RT {item.kode_rt || '-'}
                             </td>
@@ -1330,15 +1339,6 @@ export default function AdminDashboardClient({ user }: { user: AdminUser }) {
                               </span>
                             </td>
                             <td className="px-4 py-3 flex gap-2">
-                              <button
-                                type="button"
-                                onClick={() => openEditModal(item.id)}
-                                className="inline-flex items-center gap-1.5 rounded-lg bg-slate-900 hover:bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white transition"
-                              >
-                                <i className="fa-solid fa-pen-to-square" />
-                                Cek
-                              </button>
-
                               {isAdmin && (
                                 <button
                                   type="button"

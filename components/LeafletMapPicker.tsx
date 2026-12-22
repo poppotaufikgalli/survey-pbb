@@ -51,15 +51,12 @@ export default function LeafletMapPicker({
     const onSelectRef = useRef(onSelectLocation);
     onSelectRef.current = onSelectLocation;
 
-    const googleMapsKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY || '';
     const mapRevealBidang = revealBidang || process.env.NEXT_PUBLIC_BIDANG_REVEAL;
     const nibReveal = revealNib || process.env.NEXT_PUBLIC_NIB_REVEAL;
-    const hasGoogleKey = googleMapsKey.trim().length > 0;
+    const [hasGoogleKey, setHasGoogleKey] = useState(false);
 
     const [mapReady, setMapReady] = useState(false);
-    const [baseLayer, setBaseLayer] = useState<BaseLayerType>(
-        hasGoogleKey ? 'google_hybrid' : 'osm'
-    );
+    const [baseLayer, setBaseLayer] = useState<BaseLayerType>('google_hybrid');
     const selectedLayerRef = useRef<LType.Path | null>(null);
 
     // Inisialisasi peta Leaflet hanya di browser
@@ -90,6 +87,13 @@ export default function LeafletMapPicker({
 
             mapRef.current = map;
             setMapReady(true);
+
+            fetch('/api/tiles/google/hasKey')
+                .then((res) => res.json())
+                .then((data) => {
+                    setHasGoogleKey(data.hasKey);
+                });
+
             setTimeout(() => map.invalidateSize(), 150);
         }
 
@@ -122,23 +126,17 @@ export default function LeafletMapPicker({
 
         let layer: LType.TileLayer;
         if (baseLayer === 'google_streets' && hasGoogleKey) {
-            layer = L.tileLayer(
-                `https://{s}.google.com/vt/lyrs=m&x={x}&y={y}&z={z}&key=${encodeURIComponent(googleMapsKey)}`,
-                {
-                    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
-                    attribution: '&copy; Google Maps',
-                    maxZoom: 21,
-                }
-            );
+            layer = L.tileLayer('/api/tiles/google/streets/{z}/{x}/{y}', {
+                subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+                attribution: '&copy; Google Maps',
+                maxZoom: 21,
+            });
         } else if (baseLayer === 'google_hybrid' && hasGoogleKey) {
-            layer = L.tileLayer(
-                `https://{s}.google.com/vt/lyrs=y&x={x}&y={y}&z={z}&key=${encodeURIComponent(googleMapsKey)}`,
-                {
-                    subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
-                    attribution: '&copy; Google Satellite',
-                    maxZoom: 21,
-                }
-            );
+            layer = L.tileLayer('/api/tiles/google/hybrid/{z}/{x}/{y}', {
+                subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+                attribution: '&copy; Google Satellite',
+                maxZoom: 21,
+            });
         } else {
             layer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '&copy; OpenStreetMap contributors',
@@ -149,7 +147,7 @@ export default function LeafletMapPicker({
         layer.addTo(map);
         layer.bringToBack();
         baseLayerRef.current = layer;
-    }, [baseLayer, hasGoogleKey, googleMapsKey, mapReady]);
+    }, [baseLayer, hasGoogleKey, mapReady]);
 
     // Update marker lokasi objek pajak (bergantung pada mapReady agar tidak terlewat saat async load)
     useEffect(() => {

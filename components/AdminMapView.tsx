@@ -230,15 +230,14 @@ export default function AdminMapView({
       />
 
       {/* Base Layer Switcher */}
-      <div className="absolute top-3 right-3 z-[400] flex items-center gap-1 rounded-lg bg-white/95 p-1 shadow-md border border-slate-200 backdrop-blur-sm">
+      <div className="absolute top-3 right-3 z-[50] flex items-center gap-1 rounded-lg bg-white/95 p-1 shadow-md border border-slate-200 backdrop-blur-sm">
         <button
           type="button"
           onClick={() => setBaseLayer('osm')}
-          className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
-            baseLayer === 'osm'
+          className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${baseLayer === 'osm'
               ? 'bg-emerald-600 text-white'
               : 'text-slate-700 hover:bg-slate-100'
-          }`}
+            }`}
         >
           OSM
         </button>
@@ -247,22 +246,20 @@ export default function AdminMapView({
             <button
               type="button"
               onClick={() => setBaseLayer('google_streets')}
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
-                baseLayer === 'google_streets'
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${baseLayer === 'google_streets'
                   ? 'bg-emerald-600 text-white'
                   : 'text-slate-700 hover:bg-slate-100'
-              }`}
+                }`}
             >
               Google Map
             </button>
             <button
               type="button"
               onClick={() => setBaseLayer('google_hybrid')}
-              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${
-                baseLayer === 'google_hybrid'
+              className={`px-2 py-1 rounded-md text-[11px] font-semibold transition ${baseLayer === 'google_hybrid'
                   ? 'bg-emerald-600 text-white'
                   : 'text-slate-700 hover:bg-slate-100'
-              }`}
+                }`}
             >
               Satelit
             </button>
